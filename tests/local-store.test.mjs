@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const storage=new Map();
+globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+const {localStore}=await import('../src/api/localStore.js');
+test('unique fictional seed and two distinct living-room temperature sensors',()=>{const h=localStore.loadHome();assert.equal(new Set(h.objects.map(o=>o.id)).size,h.objects.length);const sensors=h.objects.filter(o=>o.room_id==='r-liv'&&o.kind==='temp_sensor');assert.equal(sensors.length,2);assert.notEqual(sensors[0].x,sensors[1].x);assert.ok(h.readings.some(r=>r.object_id===sensors[1].id));});
+test('CRUD persists clones',async()=>{const r=await localStore.entities.Room.create({name:'Test'});await localStore.entities.Room.update(r.id,{name:'Updated'});const h=localStore.loadHome();assert.equal(h.rooms.find(x=>x.id===r.id).name,'Updated');h.rooms.length=0;assert.ok(localStore.loadHome().rooms.length);await localStore.entities.Room.delete(r.id);});
+test('atomic cascade survives storage failure',async()=>{const r=await localStore.entities.Room.create({name:'Cascade'});const o=await localStore.entities.PlanObject.create({room_id:r.id});await localStore.entities.Reading.create({object_id:o.id,value:70});const save=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota');};await assert.rejects(localStore.deleteRoom(r.id),/Could not save/);assert.ok(localStore.loadHome().objects.some(x=>x.id===o.id));localStorage.setItem=save;await localStore.deleteRoom(r.id);const h=localStore.loadHome();assert.ok(!h.rooms.some(x=>x.id===r.id));assert.ok(!h.readings.some(x=>x.object_id===o.id));});
+test('photos reject external URLs',async()=>{await assert.rejects(localStore.photos.read({file_uri:'https://example.com/image.jpg'}),/unavailable/);});
+
+test('reset is atomic and removes local edits',async()=>{const r=await localStore.entities.Room.create({name:'Local edit'});const save=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota');};assert.throws(()=>localStore.resetDemo(),/Could not save/);assert.ok(localStore.loadHome().rooms.some(x=>x.id===r.id));localStorage.setItem=save;localStore.resetDemo();assert.ok(!localStore.loadHome().rooms.some(x=>x.id===r.id));});

@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {buildHeatCells} from '../src/lib/heatfield.js';import {deriveRoomClimate,readingState} from '../src/lib/planHelpers.js';
+const now=Date.parse('2026-11-14T10:00:00Z');const room={id:'a',floor_id:'f',x:0,y:0,w:200,h:200};
+const sensors=[{id:'s1',room_id:'a',floor_id:'f',kind:'temp_sensor',x:20,y:20},{id:'s2',room_id:'a',floor_id:'f',kind:'temp_sensor',x:180,y:180}];
+const reading=v=>[{value:v,recorded_at:new Date(now-1000).toISOString()}];
+const ctx=()=>({rooms:[room],objects:sensors,readingsByObject:{s1:reading(60),s2:reading(80)},now});
+test('within-room variation preserved',()=>{const c=buildHeatCells(ctx());assert(c.length);assert(Math.max(...c.map(x=>x.value))-Math.min(...c.map(x=>x.value))>10);assert(c.every(x=>x.estimated));});
+test('foreign room cannot affect field',()=>{const a=ctx();const old=buildHeatCells(a);a.objects=[...a.objects,{...sensors[0],id:'foreign',room_id:'other'}];a.readingsByObject.foreign=reading(500);assert.deepEqual(buildHeatCells(a),old);});
+test('one point cannot fabricate field',()=>{const a=ctx();a.objects=[sensors[0]];assert.deepEqual(buildHeatCells(a),[]);});
+test('other floor is excluded',()=>{const a=ctx();a.objects=[sensors[0],{...sensors[1],floor_id:'else'}];assert.deepEqual(buildHeatCells(a),[]);});
+test('stale offline invalid and misplaced sensors excluded',()=>{for(const change of ['stale','offline','invalid','outside']){const a=ctx();a.objects=a.objects.map(o=>({...o}));if(change==='stale')a.readingsByObject.s2=[{value:80,recorded_at:new Date(now-3600000).toISOString()}];if(change==='offline')a.objects[1].status='offline';if(change==='invalid')a.readingsByObject.s2=reading(NaN);if(change==='outside')a.objects[1].x=400;assert.deepEqual(buildHeatCells(a),[]);}});
+test('room summary averages all fresh readings',()=>{const c=deriveRoomClimate(room,ctx()).temperature;assert.equal(c.value,70);assert.equal(c.count,2);assert.equal(c.min,60);assert.equal(c.max,80);});
+test('stale first sensor cannot mask fresh second',()=>{const a=ctx();a.readingsByObject.s1=[{value:60,recorded_at:new Date(now-3600000).toISOString()}];assert.equal(deriveRoomClimate(room,a).temperature.value,80);});
+test('future timestamps are not fresh',()=>{assert.notEqual(readingState(sensors[0],[{value:80,recorded_at:new Date(now+60000).toISOString()}],now).state,'measured');});
+test('bad sampling steps do not loop',()=>{for(const step of [0,-1,NaN,Infinity])assert.deepEqual(buildHeatCells({...ctx(),step}),[]);});
