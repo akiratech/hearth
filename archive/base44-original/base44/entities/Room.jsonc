@@ -1,0 +1,34 @@
+{
+  "name": "Room",
+  "type": "object",
+  "properties": {
+    "floor_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "w": {
+      "type": "number"
+    },
+    "h": {
+      "type": "number"
+    },
+    "photo_uri": {
+      "type": "string"
+    },
+    "photo_confirmed": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "floor_id",
+    "name"
+  ]
+}

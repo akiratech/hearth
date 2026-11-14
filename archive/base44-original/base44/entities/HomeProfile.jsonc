@@ -1,0 +1,28 @@
+{
+  "name": "HomeProfile",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "location_label": {
+      "type": "string"
+    },
+    "outdoor_temp": {
+      "type": "number"
+    },
+    "outdoor_humidity": {
+      "type": "number"
+    },
+    "outdoor_condition": {
+      "type": "string"
+    },
+    "outdoor_updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

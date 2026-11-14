@@ -1,0 +1,42 @@
+{
+  "name": "Reading",
+  "type": "object",
+  "properties": {
+    "object_id": {
+      "type": "string"
+    },
+    "metric": {
+      "type": "string",
+      "enum": [
+        "temperature",
+        "humidity"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ]
+    },
+    "value": {
+      "type": "number"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "measured"
+      ],
+      "enumColors": [
+        "green"
+      ]
+    }
+  },
+  "required": [
+    "object_id",
+    "metric",
+    "value",
+    "recorded_at"
+  ]
+}

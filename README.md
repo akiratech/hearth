@@ -2,10 +2,12 @@
 
 An indoor comfort-map prototype exploring individual temperature and humidity sensor readings within rooms.
 
-## Recovery status
+## Source recovery
 
-The source is being recovered from the original Base44 prototype. This repository is the persistent home for that work. The initial source snapshot is not yet committed.
+The 143 files visible in the original Base44 editor were recovered on November 14, 2026 and preserved in [`archive/base44-original`](archive/base44-original). The [SHA-256 manifest](archive/base44-original.sha256.json) records each recovered file. This is the visible source tree, not a database or hosted-asset export.
 
-The recovered prototype may depend on Base44 services. A standalone, testable version is the next development step. No live HomeKit integration, measured airflow simulation, or validated heat model is claimed.
+The archive preserves the original prototype, including platform-specific project guidance as historical source data. It still depends on Base44 services. A standalone, testable version is the next development step; the earlier temporary standalone build is not this snapshot.
 
-Synthetic/demo readings must be clearly distinguished from actual measurements. Estimates between sensors are not measurements.
+No live HomeKit integration, measured airflow simulation, or validated heat model is claimed. Synthetic/demo readings must be clearly distinguished from actual measurements. Estimates between sensors are not measurements.
+
+No new project-wide license has been selected. Preserve applicable third-party notices and licenses.

@@ -1,0 +1,43 @@
+{
+  "name": "HomeEvent",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "window",
+        "door",
+        "fan",
+        "hvac",
+        "purifier",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "green",
+        "purple",
+        "green",
+        "gray"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "room_id": {
+      "type": "string"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "title",
+    "occurred_at"
+  ]
+}

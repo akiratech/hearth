@@ -1,0 +1,83 @@
+{
+  "name": "PlanObject",
+  "type": "object",
+  "properties": {
+    "floor_id": {
+      "type": "string"
+    },
+    "room_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "window",
+        "door",
+        "vent",
+        "fan",
+        "purifier",
+        "temp_sensor",
+        "humidity_sensor"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "gray",
+        "green",
+        "green",
+        "purple",
+        "purple"
+      ]
+    },
+    "label": {
+      "type": "string"
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "rotation": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "online",
+        "offline"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ]
+    },
+    "window_open": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where this device's data would come from: a page label such as This demo, Ecobee, Nest, HomeKit or Matter. Recorded, not connected."
+    },
+    "photo_uri": {
+      "type": "string"
+    },
+    "photo_confirmed": {
+      "type": "boolean"
+    },
+    "confirmed_kind": {
+      "type": "string"
+    },
+    "photo_room_id": {
+      "type": "string"
+    },
+    "photo_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "x",
+    "y"
+  ]
+}
