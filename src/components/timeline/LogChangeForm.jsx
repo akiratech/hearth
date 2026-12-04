@@ -15,22 +15,29 @@ export default function LogChangeForm({ rooms, onAdd }) {
   const [when, setWhen] = useState(() => toInputValue(new Date()));
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [dateError, setDateError] = useState(null);
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || saving) return;
+    const date = new Date(when);
+    if (!Number.isFinite(date.getTime())) {
+      setDateError('Enter a valid date and time.');
+      return;
+    }
+    setDateError(null);
     setSaving(true);
-    await onAdd({
-      kind,
-      title: title.trim(),
-      room_id: roomId || null,
-      occurred_at: new Date(when).toISOString(),
-      note: note.trim(),
-    });
-    setSaving(false);
-    setTitle('');
-    setNote('');
-    setOpen(false);
+    try {
+      if (!await onAdd({
+        kind, title: title.trim(), room_id: roomId || null,
+        occurred_at: date.toISOString(), note: note.trim(),
+      })) return;
+      setTitle('');
+      setNote('');
+      setOpen(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!open) {
@@ -47,6 +54,7 @@ export default function LogChangeForm({ rooms, onAdd }) {
 
   return (
     <form onSubmit={submit} className="rounded-2xl border border-border bg-card/80 p-4">
+      {dateError && <p role="alert" className="text-destructive">{dateError}</p>}
       <div className="flex items-center justify-between">
         <h2 className="font-display text-lg">Log what changed</h2>
         <button

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, Check, ImageUp, Loader2 } from 'lucide-react';
 import { localStore } from '@/api/localStore';
 import { KIND_LABEL } from '@/lib/planHelpers';
@@ -15,7 +16,7 @@ const KIND_OPTIONS = [
   'unsure',
 ];
 
-export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
+export default function PhotoAttachDialog({ object, rooms, onCancel, onSave, returnFocusRef }) {
   const [step, setStep] = useState('choose');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -27,6 +28,17 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    const trigger = returnFocusRef.current;
+    return () => {
+      dialog.close();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [returnFocusRef]);
 
   useEffect(() => {
     return () => {
@@ -51,7 +63,7 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
       setFileUri(result.file_uri);
       setStep('confirm');
     } catch (err) {
-      setError('That photo could not be saved locally. Please try another file.');
+      setError(err?.message || 'That photo could not be prepared locally.');
     } finally {
       setPreparing(false);
     }
@@ -62,7 +74,7 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
     setSaving(true);
     setError(null);
     try {
-      await onSave({
+      const result = await onSave({
         photo_uri: fileUri,
         photo_confirmed: true,
         confirmed_kind: kind,
@@ -70,21 +82,20 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
         ...(kind !== 'unsure' ? { kind } : {}),
         ...(roomId ? { room_id: roomId } : {}),
       });
+      if (result === false) setError('The photo could not be saved. Check browser storage or reload the demo.');
     } catch (err) {
-      setError('The photo could not be saved.');
+      setError(err?.message || 'The photo could not be saved.');
+    } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F2422]/35 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-      role="dialog"
-      aria-modal="true"
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      className="fixed inset-0 m-auto h-full max-h-none w-full max-w-none bg-transparent p-0 text-foreground open:flex items-end justify-center backdrop:bg-[#1F2422]/35 backdrop:backdrop-blur-sm sm:items-center sm:p-6"
       aria-labelledby="photo-dialog-title"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onCancel();
-      }}
+      onCancel={(event) => { event.preventDefault(); if (!saving) onCancel(); }}
     >
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-card p-5 shadow-xl sm:rounded-3xl sm:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -99,6 +110,7 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
           <button
             type="button"
             onClick={onCancel}
+            disabled={saving}
             className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[11.5px] text-muted-foreground focus-ring"
           >
             Cancel
@@ -125,14 +137,14 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
                     <ImageUp size={18} strokeWidth={1.7} aria-hidden="true" />
                   </span>
                   <span className="text-[13px] font-medium">Choose or take a photo</span>
-                  <span className="text-[11.5px] text-muted-foreground">JPG or PNG · stored privately</span>
+                  <span className="text-[11.5px] text-muted-foreground">JPEG, PNG or WebP · stored privately</span>
                 </>
               )}
             </button>
             <input
               ref={inputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               capture="environment"
               onChange={pick}
               className="hidden"
@@ -242,6 +254,7 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
               </button>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => {
                   setStep('choose');
                   setConfirmed(false);
@@ -259,6 +272,6 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
           </div>
         )}
       </div>
-    </div>
+    </dialog>, document.body
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Camera, Check } from 'lucide-react';
 import { KIND_LABEL } from '@/lib/planHelpers';
 import PrivatePhoto from '@/components/PrivatePhoto';
@@ -6,6 +6,7 @@ import PhotoAttachDialog from '@/components/inspector/PhotoAttachDialog';
 
 export default function PhotoSection({ object, rooms, actions }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
   const hasPhoto = Boolean(object.photo_uri);
 
   return (
@@ -46,6 +47,7 @@ export default function PhotoSection({ object, rooms, actions }) {
 
       <button
         type="button"
+        ref={triggerRef}
         onClick={() => setOpen(true)}
         className="mt-2 flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:text-foreground focus-ring"
       >
@@ -55,11 +57,12 @@ export default function PhotoSection({ object, rooms, actions }) {
 
       {open && (
         <PhotoAttachDialog
+          returnFocusRef={triggerRef}
           object={object}
           rooms={rooms}
           onCancel={() => setOpen(false)}
           onSave={async (patch) => {
-            await actions.updateObject(object.id, patch);
+            if (!await actions.updateObject(object.id, patch)) return false;
             setOpen(false);
           }}
         />

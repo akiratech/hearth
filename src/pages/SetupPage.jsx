@@ -32,42 +32,40 @@ export default function SetupPage() {
   const addKind = async (kind) => {
     if (!room || busy) return;
     setBusy(true);
-    const spot = spotInRoom(room, added.length);
-    const created = await actions.addObject({
-      floor_id: room.floor_id,
-      room_id: room.id,
-      kind,
-      label: KIND_LABEL[kind],
-      x: spot.x,
-      y: spot.y,
-      window_open: false,
-    });
-    if (created) setAdded((current) => [...current, created]);
-    setBusy(false);
+    try {
+      const spot = spotInRoom(room, added.length);
+      const created = await actions.addObject({
+        floor_id: room.floor_id,
+        room_id: room.id,
+        kind,
+        label: KIND_LABEL[kind],
+        x: spot.x,
+        y: spot.y,
+        window_open: false,
+      });
+      if (created) setAdded((current) => [...current, created]);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const toggleWindow = (item, open) => {
+  const toggleWindow = async (item, open) => {
     if (!!item.window_open === open) return;
-    actions.updateObject(item.id, { window_open: open });
-    actions.addEvent({
-      kind: 'window',
-      title: open ? 'Window opened' : 'Window closed',
-      room_id: item.room_id,
-      note: 'Marked while setting up from a photo.',
-    });
+    if (!await actions.logWindowState(item.id, open, 'Marked while setting up from a photo.')) return;
     setAdded((current) =>
       current.map((entry) => (entry.id === item.id ? { ...entry, window_open: open } : entry))
     );
   };
 
   const removeItem = async (item) => {
-    await actions.deleteObject(item.id);
+    if (!await actions.deleteObject(item.id)) return;
     setAdded((current) => current.filter((entry) => entry.id !== item.id));
   };
 
   const savePhoto = async (fileUri) => {
-    await actions.updateRoom(room.id, { photo_uri: fileUri, photo_confirmed: true });
+    if (!await actions.updateRoom(room.id, { photo_uri: fileUri, photo_confirmed: true })) return false;
     setStep(2);
+    return true;
   };
 
   const startAnotherRoom = () => {
