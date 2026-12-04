@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, ImageUp, Loader2 } from 'lucide-react';
 import { localStore } from '@/api/localStore';
 import PrivatePhoto from '@/components/PrivatePhoto';
@@ -9,12 +9,12 @@ export default function RoomPhotoField({ room, onUploaded }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   const pick = (event) => {
     const chosen = event.target.files?.[0];
     if (!chosen) return;
     setError(null);
-    if (preview) URL.revokeObjectURL(preview);
     setFile(chosen);
     setPreview(URL.createObjectURL(chosen));
   };
@@ -25,9 +25,10 @@ export default function RoomPhotoField({ room, onUploaded }) {
     setError(null);
     try {
       const { file_uri } = await localStore.photos.save({ file });
-      await onUploaded(file_uri);
+      if (await onUploaded(file_uri) === false) setError('The photo could not be saved locally.');
     } catch (err) {
-      setError('That photo could not be saved locally. Please try another file.');
+      setError(err?.message || 'That photo could not be prepared locally.');
+    } finally {
       setBusy(false);
     }
   };
@@ -55,14 +56,14 @@ export default function RoomPhotoField({ room, onUploaded }) {
             <span className="text-[13px] font-medium">
               {room.photo_uri ? 'Replace this room’s photo' : 'Take or choose a photo of this room'}
             </span>
-            <span className="text-[11.5px] text-muted-foreground">JPG or PNG · stored privately</span>
+            <span className="text-[11.5px] text-muted-foreground">JPEG, PNG or WebP · stored privately</span>
           </>
         )}
       </button>
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         capture="environment"
         onChange={pick}
         className="hidden"

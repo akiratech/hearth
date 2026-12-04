@@ -59,7 +59,7 @@ export default function PhotoSection({ object, rooms, actions }) {
           rooms={rooms}
           onCancel={() => setOpen(false)}
           onSave={async (patch) => {
-            await actions.updateObject(object.id, patch);
+            if (!await actions.updateObject(object.id, patch)) return false;
             setOpen(false);
           }}
         />

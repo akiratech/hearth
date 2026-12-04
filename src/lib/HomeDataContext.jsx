@@ -10,6 +10,7 @@ export function HomeDataProvider({ children }) {
   const [home, setHome] = useState(emptyHome);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
   const [now, setNow] = useState(Date.now());
   const homeRef = useRef(home);
   homeRef.current = home;
@@ -109,9 +110,33 @@ export function HomeDataProvider({ children }) {
 
   const updateProfile = useCallback(async (patch) => {
     const profile = homeRef.current.profile;
-    if (profile?.id) await localStore.entities.HomeProfile.update(profile.id, patch);
+    if (!profile?.id) throw new Error('The demo home profile is unavailable.');
+    await localStore.entities.HomeProfile.update(profile.id, patch);
     setHome((current) => ({ ...current, profile: { ...current.profile, ...patch } }));
   }, []);
+
+  const logWindowState = useCallback(async (id, open, note) => {
+    await localStore.logWindowState(id, open, note);
+    setHome(localStore.loadHome());
+  }, []);
+
+  // Actions resolve false after surfacing failure. Callers only close, clear,
+  // or advance a workflow after a successful write.
+  const safe = useCallback((action) => async (...args) => {
+    setSaveError(null);
+    try { return (await action(...args)) ?? true; }
+    catch (err) {
+      setSaveError(err?.message || 'Could not save the change locally.');
+      return false;
+    }
+  }, []);
+  const clearSaveError = useCallback(() => setSaveError(null), []);
+  const actions = useMemo(() => ({
+    addRoom: safe(addRoom), updateRoom: safe(updateRoom), deleteRoom: safe(deleteRoom),
+    addObject: safe(addObject), updateObject: safe(updateObject), deleteObject: safe(deleteObject),
+    addEvent: safe(addEvent), updateProfile: safe(updateProfile), logWindowState: safe(logWindowState),
+    resetDemo: safe(() => localStore.resetDemo()),
+  }), [safe, addRoom, updateRoom, deleteRoom, addObject, updateObject, deleteObject, addEvent, updateProfile, logWindowState]);
 
   const value = useMemo(
     () => ({
@@ -119,30 +144,18 @@ export function HomeDataProvider({ children }) {
       now,
       loading,
       error,
-      actions: {
-        addRoom,
-        updateRoom,
-        deleteRoom,
-        addObject,
-        updateObject,
-        deleteObject,
-        addEvent,
-        updateProfile,
-      },
+      saveError,
+      clearSaveError,
+      actions,
     }),
     [
       home,
       now,
       loading,
       error,
-      addRoom,
-      updateRoom,
-      deleteRoom,
-      addObject,
-      updateObject,
-      deleteObject,
-      addEvent,
-      updateProfile,
+      saveError,
+      clearSaveError,
+      actions,
     ]
   );
 

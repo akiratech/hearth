@@ -2,7 +2,7 @@ export default function FloorTabs({ floors, activeId, onChange }) {
   if (!floors.length) return null;
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label="Floor"
       className="flex items-center gap-1 rounded-full bg-secondary/80 p-1"
     >
@@ -11,8 +11,7 @@ export default function FloorTabs({ floors, activeId, onChange }) {
         return (
           <button
             key={floor.id}
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             type="button"
             onClick={() => onChange(floor.id)}
             className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] transition-all focus-ring ${

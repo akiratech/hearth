@@ -1,8 +1,8 @@
-import { localStore } from '@/api/localStore';
+import { Suspense } from "react";
 import ThemeControls from '@/components/ThemeControls';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Activity, Camera, History, Home as HomeIcon, Info } from 'lucide-react';
-import { HomeDataProvider } from '@/lib/HomeDataContext';
+import { HomeDataProvider, useHomeData } from '@/lib/HomeDataContext';
 
 const links = [
   { to: '/', label: 'Map', icon: HomeIcon, end: true },
@@ -13,8 +13,17 @@ const links = [
 ];
 
 export default function AppShell() {
+  return <HomeDataProvider><ShellContent /></HomeDataProvider>;
+}
+
+function ShellContent() {
+  const { error, saveError, clearSaveError, actions } = useHomeData();
+  const reload = () => window.location.reload();
+  const reset = async () => {
+    if (!window.confirm('Reset the fictional demo? All local room edits, observations and photos will be replaced.')) return;
+    if (await actions.resetDemo()) reload();
+  };
   return (
-    <HomeDataProvider>
       <div className="min-h-screen">
         <a className="skip-link" href="#main-content">Skip to content</a>
         <header className="shell-header sticky top-0 z-30 border-b backdrop-blur-2xl">
@@ -58,7 +67,16 @@ export default function AppShell() {
         </header>
 
         <main id="main-content">
-          <Outlet />
+          {saveError && <div className="mx-auto max-w-6xl p-4 text-destructive">
+            <p role="alert">{saveError}</p>
+            <button type="button" className="focus-ring mr-4 underline" onClick={clearSaveError}>Dismiss</button>
+            <button type="button" className="focus-ring underline" onClick={reload}>Reload demo</button>
+          </div>}
+          {error ? <section className="mx-auto max-w-6xl p-4">
+            <h1 className="font-display text-2xl">The demo could not load</h1>
+            <p role="alert" className="mt-3">{error}</p>
+            <button type="button" className="focus-ring mt-3 underline" onClick={reload}>Try again</button>
+          </section> : <Suspense fallback={<p role="status" className="p-4">Loading view…</p>}><Outlet /></Suspense>}
         </main>
 
         <footer className="mx-auto w-full max-w-6xl px-4 pb-10 pt-4 sm:px-6">
@@ -66,12 +84,8 @@ export default function AppShell() {
             A design prototype with a fictional home and simulated readings. Nothing here is
             connected to real devices, and no reading is used to infer insulation, leaks or airflow.
           </p>
-          <button type="button" className="focus-ring mt-3 rounded-lg border border-border px-3 py-2 text-xs" onClick={() => {
-            if (!window.confirm('Reset the fictional demo? All local room edits, observations and photos will be removed. Fresh simulated readings will replace them.')) return;
-            try { localStore.resetDemo(); window.location.reload(); } catch (error) { window.alert(error.message); }
-          }}>Reset fictional demo</button>
+          <button type="button" className="focus-ring mt-3 rounded-lg border border-border px-3 py-2 text-xs" onClick={reset}>Reset fictional demo</button>
         </footer>
       </div>
-    </HomeDataProvider>
   );
 }

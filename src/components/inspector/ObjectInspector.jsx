@@ -29,12 +29,7 @@ export default function ObjectInspector({
 
   const setWindowOpen = (open) => {
     if (!!object.window_open === open) return;
-    actions.updateObject(object.id, { window_open: open });
-    actions.addEvent({
-      kind: 'window',
-      title: open ? 'Window opened' : 'Window closed',
-      room_id: object.room_id,
-    });
+    actions.logWindowState(object.id, open);
   };
 
   return (
@@ -48,10 +43,11 @@ export default function ObjectInspector({
             <input
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              onBlur={() => {
+              onBlur={async () => {
                 const next = label.trim();
-                if (next && next !== object.label) actions.updateObject(object.id, { label: next });
-                else setLabel(object.label || '');
+                if (!next || next === object.label || !await actions.updateObject(object.id, { label: next })) {
+                  setLabel(object.label || '');
+                }
               }}
               aria-label="Object name"
               className="mt-1 w-full rounded-lg border border-input bg-card px-2 py-1 font-display text-xl focus-ring"

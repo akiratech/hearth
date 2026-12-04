@@ -9,7 +9,7 @@ import Inspector from '@/components/Inspector';
 import ComfortGuidance from '@/components/ComfortGuidance';
 import { useHomeData } from '@/lib/HomeDataContext';
 import {
-  KIND_LABEL,
+  KIND_LABEL, VIEW_H, VIEW_W,
   deriveRoomClimate,
   indexReadings,
   isSensor,
@@ -92,8 +92,10 @@ export default function MapPage() {
   const handleDrawRoom = async (rect) => {
     if (!activeFloor) return;
     const created = await actions.addRoom({ floor_id: activeFloor.id, name: 'New room', ...rect });
-    if (created) setSelection({ type: 'room', id: created.id });
-    setTool('select');
+    if (created) {
+      setSelection({ type: 'room', id: created.id });
+      setTool('select');
+    }
   };
 
   const handleMove = (type, id, patch) => {
@@ -101,11 +103,18 @@ export default function MapPage() {
     else actions.updateObject(id, patch);
   };
 
+  const selected = selectedRoom || selectedObject;
+  const nudge = (dx, dy) => {
+    if (!selected || !selection || mode !== 'edit') return;
+    const x = Math.max(0, Math.min(VIEW_W - (selectedRoom?.w || 0), selected.x + dx));
+    const y = Math.max(0, Math.min(VIEW_H - (selectedRoom?.h || 0), selected.y + dy));
+    handleMove(selection.type, selection.id, { x, y });
+  };
+
   const handleDelete = async () => {
     if (!selection) return;
-    if (selection.type === 'room') await actions.deleteRoom(selection.id);
-    else await actions.deleteObject(selection.id);
-    setSelection(null);
+    if (await (selection.type === 'room'
+      ? actions.deleteRoom(selection.id) : actions.deleteObject(selection.id))) setSelection(null);
   };
 
   if (loading || !activeFloor) {
@@ -166,7 +175,24 @@ export default function MapPage() {
             </div>
           </div>
 
-          {mode === 'edit' && <PlanToolbar tool={tool} onChange={setTool} />}
+          {mode === 'edit' && <>
+            <PlanToolbar tool={tool} onChange={setTool} />
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Place or move without dragging">
+              {tool !== 'select' && (
+                <button type="button" className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs"
+                  onClick={() => tool === 'room'
+                    ? handleDrawRoom({ x: VIEW_W / 2 - 60, y: VIEW_H / 2 - 45, w: 120, h: 90 })
+                    : handlePlace(tool, selectedRoom ? selectedRoom.x + selectedRoom.w / 2 : VIEW_W / 2,
+                      selectedRoom ? selectedRoom.y + selectedRoom.h / 2 : VIEW_H / 2)}>
+                  {tool === 'room' ? 'Add room at plan center' : selectedRoom ? 'Place in selected room' : 'Place at plan center'}
+                </button>
+              )}
+              {selected && [['left', -10, 0], ['right', 10, 0], ['up', 0, -10], ['down', 0, 10]].map(([label, dx, dy]) => (
+                <button key={label} type="button" className="focus-ring rounded-lg border border-border px-3 py-1.5 text-xs"
+                  onClick={() => nudge(dx, dy)}>Move {label}</button>
+              ))}
+            </div>
+          </>}
 
           <div className="mt-4 overflow-x-auto">
             <div className="min-w-[620px]">
@@ -191,7 +217,7 @@ export default function MapPage() {
           {mode === 'edit' ? (
             <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
               Pick a tool, then tap the plan to place it. Choose <strong className="font-medium text-foreground">Room</strong> and
-              drag to draw a new room. Drag any room or object to move it.
+              drag to draw a new room. Drag any room or object to move it, or use the Move buttons with an item selected.
             </p>
           ) : (
             <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground tnum">

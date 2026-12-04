@@ -61,10 +61,9 @@ export default function RoomInspector({ room, climate, floorObjects, now, editin
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              onBlur={() => {
+              onBlur={async () => {
                 const next = name.trim();
-                if (next && next !== room.name) actions.updateRoom(room.id, { name: next });
-                else setName(room.name);
+                if (!next || next === room.name || !await actions.updateRoom(room.id, { name: next })) setName(room.name);
               }}
               aria-label="Room name"
               className="mt-1 w-full rounded-lg border border-input bg-card px-2 py-1 font-display text-xl focus-ring"

@@ -107,6 +107,10 @@ export default function AboutPage() {
           would be labelled measured only while it is fresh. An account that stops reporting leaves
           its last reading marked stale — never passed off as live.
         </p>
+        <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
+          The fictional readings age in place. A stale label is expected if the demo stays open;
+          reload keeps your edits, while Reset replaces both the demo readings and your local changes.
+        </p>
       </section>
 
       <section className="mt-3 rounded-3xl border border-[#E4D9C6] bg-[#FAF4E8] p-5 sm:p-6">
