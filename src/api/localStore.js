@@ -10,7 +10,7 @@ function commit(next){
 function read(){
  if(memory)return memory;
  const stored=localStorage.getItem(KEY);
- if(stored){const value=JSON.parse(stored);if(!value||!Object.values(TABLES).every(key=>Array.isArray(value[key])))throw new Error('Saved demo data could not be read. Clear site storage to reset.');memory=value;}
+ if(stored){let value;try{value=JSON.parse(stored);}catch{value=null;}if(!value||!Object.values(TABLES).every(key=>Array.isArray(value[key])))throw new Error('Saved demo data could not be read. Clear site storage to reset.');memory=value;}
  else{const home=buildDemoHome();const next={...home,profiles:[{id:'home-profile',...home.profile}]};delete next.profile;commit(next);}
  return memory;
 }
