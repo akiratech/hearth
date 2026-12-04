@@ -16,7 +16,7 @@ const KIND_OPTIONS = [
   'unsure',
 ];
 
-export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
+export default function PhotoAttachDialog({ object, rooms, onCancel, onSave, returnFocusRef }) {
   const [step, setStep] = useState('choose');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -33,8 +33,12 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog.showModal();
-    return () => dialog.close();
-  }, []);
+    const trigger = returnFocusRef.current;
+    return () => {
+      dialog.close();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [returnFocusRef]);
 
   useEffect(() => {
     return () => {
@@ -106,6 +110,7 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
           <button
             type="button"
             onClick={onCancel}
+            disabled={saving}
             className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[11.5px] text-muted-foreground focus-ring"
           >
             Cancel
@@ -249,6 +254,7 @@ export default function PhotoAttachDialog({ object, rooms, onCancel, onSave }) {
               </button>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => {
                   setStep('choose');
                   setConfirmed(false);
