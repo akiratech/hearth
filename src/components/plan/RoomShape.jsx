@@ -1,7 +1,8 @@
+import { memo } from 'react';
 import { climateAria } from '@/lib/planHelpers';
 import { heatColor } from '@/lib/heatfield';
 
-export default function RoomShape({ room, climate, selected, onPointerDown, onActivate }) {
+function RoomShape({ room, climate, selected, onPointerDown, onActivate }) {
   const estimated = climate.tone === 'estimated' && climate.temperature.value != null;
   const noData = climate.tone === 'unknown';
   const stale = climate.tone === 'stale' || climate.tone === 'offline';
@@ -11,11 +12,11 @@ export default function RoomShape({ room, climate, selected, onPointerDown, onAc
       role="button"
       tabIndex={0}
       aria-label={climateAria(room, climate)}
-      onPointerDown={onPointerDown}
+      onPointerDown={(event) => onPointerDown(event, 'room', room)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onActivate();
+          onActivate({ type: 'room', id: room.id });
         }
       }}
       className="cursor-pointer"
@@ -73,3 +74,4 @@ export default function RoomShape({ room, climate, selected, onPointerDown, onAc
     </g>
   );
 }
+export default memo(RoomShape);

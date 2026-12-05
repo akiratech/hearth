@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { KIND_LABEL } from '@/lib/planHelpers';
 
 const HIT = { fill: 'transparent' };
 
-export default function ObjectSymbol({ object, selected, onPointerDown, onActivate }) {
+function ObjectSymbol({ object, selected, onPointerDown, onActivate }) {
   const { kind, x, y, rotation = 0 } = object;
 
   return (
@@ -13,11 +14,11 @@ export default function ObjectSymbol({ object, selected, onPointerDown, onActiva
       aria-label={`${object.label || KIND_LABEL[kind]}, ${KIND_LABEL[kind]}${
         kind === 'window' ? `, ${object.window_open ? 'open' : 'closed'}` : ''
       }`}
-      onPointerDown={onPointerDown}
+      onPointerDown={(event) => onPointerDown(event, 'object', object)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onActivate();
+          onActivate({ type: 'object', id: object.id });
         }
       }}
       className="cursor-pointer focus:outline-none"
@@ -92,3 +93,4 @@ export default function ObjectSymbol({ object, selected, onPointerDown, onActiva
     </g>
   );
 }
+export default memo(ObjectSymbol);

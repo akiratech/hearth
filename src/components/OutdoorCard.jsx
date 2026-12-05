@@ -1,7 +1,9 @@
+import { useHomeClock } from '@/lib/useHomeClock';
 import { CloudRain, Droplets, Thermometer } from 'lucide-react';
 import { ageLabel } from '@/lib/planHelpers';
 
-export default function OutdoorCard({ profile, now }) {
+export default function OutdoorCard({ profile }) {
+  const now = useHomeClock();
   if (!profile) return null;
   return (
     <section className="card-soft p-5" aria-label="Outdoor conditions">

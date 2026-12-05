@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -8,15 +9,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { clockLabel } from '@/lib/planHelpers';
+import { clockLabel, readingTimestamp } from '@/lib/planHelpers';
 
-export default function DeviceChart({ readings, median, unit }) {
-  const data = [...readings]
-    .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())
+function DeviceChart({ readings, median, unit }) {
+  const data = useMemo(() => [...readings]
+    .sort((a, b) => readingTimestamp(a) - readingTimestamp(b))
     .map((reading) => ({
       label: clockLabel(reading.recorded_at),
       value: reading.value,
-    }));
+    })), [readings]);
 
   if (data.length < 2) {
     return (
@@ -76,3 +77,4 @@ export default function DeviceChart({ readings, median, unit }) {
     </div>
   );
 }
+export default memo(DeviceChart);

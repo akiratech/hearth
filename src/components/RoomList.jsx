@@ -2,7 +2,7 @@ import StateChip from '@/components/StateChip';
 import { roomStatusLabel, roomValueText } from '@/lib/planHelpers';
 import { heatColor } from '@/lib/heatfield';
 
-export default function RoomList({ rooms, climates, selection, onSelect, now }) {
+export default function RoomList({ rooms, climates, selection, onSelect }) {
   return (
     <section className="card-soft p-5" aria-label="Rooms on this floor">
       <div className="flex items-baseline justify-between">
@@ -37,7 +37,7 @@ export default function RoomList({ rooms, climates, selection, onSelect, now }) 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{room.name}</span>
                   <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground tnum">
-                    {roomValueText(climate, now)}
+                    {roomValueText(climate)}
                   </span>
                 </span>
                 <StateChip state={climate.tone} label={roomStatusLabel(climate)} />

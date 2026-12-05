@@ -4,6 +4,36 @@ const TABLES={Floor:'floors',Room:'rooms',PlanObject:'objects',Reading:'readings
 const clone=value=>JSON.parse(JSON.stringify(value));
 let memory;
 let baseline;
+const viewFor = (db) => ({ floors: db.floors, rooms: db.rooms, objects: db.objects, readings: db.readings,
+  events: db.events, profile: db.profiles[0] || null });
+// The persisted model is JSON; unchanged immutable subtrees need no second traversal.
+function freezeTree(value) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value)) freezeTree(child);
+  return Object.freeze(value);
+}
+
+// Reuse unchanged JSON records (including large photo strings) without changing
+// the saved format or splitting one recoverable write across multiple keys.
+const serializedTables = new WeakMap();
+const serializedRows = new WeakMap();
+const tableKeys = new Set(Object.values(TABLES));
+function stableJSON(value, cache, encode) {
+  if (!value || typeof value !== 'object') return encode(value);
+  if (!cache.has(value)) cache.set(value, encode(value));
+  return cache.get(value);
+}
+function serializeHome(db) {
+  const entries = [];
+  for (const [key, value] of Object.entries(db)) {
+    const encoded = tableKeys.has(key) && Array.isArray(value)
+      ? stableJSON(value, serializedTables, (rows) =>
+        `[${rows.map((row) => stableJSON(row, serializedRows, JSON.stringify) ?? 'null').join(',')}]`)
+      : JSON.stringify(value);
+    if (encoded !== undefined) entries.push(`${JSON.stringify(key)}:${encoded}`);
+  }
+  return `{${entries.join(',')}}`;
+}
 const unreadable = 'Saved demo data could not be read. No data has been changed.';
 const unavailable = 'Browser storage is unavailable. Enable it or try again.';
 const unsaved = 'Could not save locally. Browser storage may be full or unavailable. No data was uploaded.';
@@ -18,7 +48,7 @@ function commit(next) {
   if (baseline !== undefined && current !== baseline) {
     throw new Error('Another tab changed the demo. Reload to see the latest version before editing again.');
   }
-  const serialized = JSON.stringify(next);
+  const serialized = serializeHome(freezeTree(next));
   try { localStorage.setItem(KEY, serialized); }
   catch { throw new Error(unsaved); }
   baseline = serialized;
@@ -42,7 +72,7 @@ function read() {
       value[key].every((row) => row && typeof (key === 'readings' ? row.object_id : row.id) === 'string'))) {
       throw new Error(unreadable);
     }
-    memory = value;
+    memory = freezeTree(value);
   }
   return memory;
 }
@@ -75,6 +105,7 @@ export const localStore={
  entities:Object.fromEntries(Object.entries(TABLES).map(([name,table])=>[name,entity(table)])),
  async deleteRoom(id){const db=read();const doomed=new Set(db.objects.filter(o=>o.room_id===id).map(o=>o.id));commit({...db,rooms:db.rooms.filter(r=>r.id!==id),objects:db.objects.filter(o=>!doomed.has(o.id)),readings:db.readings.filter(r=>!doomed.has(r.object_id))});},
  async deleteObject(id){const db=read();commit({...db,objects:db.objects.filter(o=>o.id!==id),readings:db.readings.filter(r=>r.object_id!==id)});},
- loadHome(){const db=read();return clone({floors:db.floors,rooms:db.rooms,objects:db.objects,readings:db.readings,events:db.events,profile:db.profiles[0]||null});},
+ loadHome(){return clone(viewFor(read()));},
+ snapshotHome(){return Object.freeze(viewFor(read()));},
  photos:{save:savePhoto,async read({file_uri}){if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(file_uri||''))throw new Error('Local photo unavailable.');return {signed_url:file_uri};}}
 };

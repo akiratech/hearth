@@ -24,7 +24,6 @@ export default function Inspector({
           room={room}
           climate={climate}
           floorObjects={floorObjects}
-          now={now}
           editing={editing}
           onSelect={onSelect}
           onDelete={onDelete}

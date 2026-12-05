@@ -7,7 +7,7 @@ import LogChangeForm from '@/components/timeline/LogChangeForm';
 import OutdoorCard from '@/components/OutdoorCard';
 
 export default function TimelinePage() {
-  const { rooms, objects, readings, events, profile, now, loading, actions } = useHomeData();
+  const { rooms, objects, readings, events, profile, loading, actions } = useHomeData();
 
   const readingsByObject = useMemo(() => indexReadings(readings), [readings]);
 
@@ -22,10 +22,10 @@ export default function TimelinePage() {
   const comparisons = useMemo(() => {
     const map = {};
     events.forEach((event) => {
-      map[event.id] = compareEvent(event, { rooms, objects, readingsByObject, now });
+      map[event.id] = compareEvent(event, { rooms, objects, readingsByObject });
     });
     return map;
-  }, [events, rooms, objects, readingsByObject, now]);
+  }, [events, rooms, objects, readingsByObject]);
 
   const sorted = useMemo(
     () => [...events].sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()),
@@ -78,7 +78,7 @@ export default function TimelinePage() {
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <OutdoorCard profile={profile} now={now} />
+          <OutdoorCard profile={profile} />
           <div className="rounded-2xl border border-border bg-card/70 p-4">
             <h2 className="font-display text-lg">Reading the timeline</h2>
             <ul className="mt-2 space-y-2 text-[11.5px] leading-relaxed text-muted-foreground">

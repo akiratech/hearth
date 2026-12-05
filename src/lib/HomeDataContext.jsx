@@ -1,6 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { localStore } from '@/api/localStore';
-import { ensureDemoHome } from '@/lib/demoSeed';
 
 const HomeDataContext = createContext(null);
 
@@ -11,30 +10,14 @@ export function HomeDataProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [saveError, setSaveError] = useState(null);
-  const [now, setNow] = useState(Date.now());
-  const homeRef = useRef(home);
-  homeRef.current = home;
-
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const data = await ensureDemoHome();
-        if (alive) setHome(data);
-      } catch (err) {
-        if (alive) setError(err?.message || 'Could not load the demo home.');
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(id);
+    try {
+      setHome(localStore.snapshotHome());
+    } catch (err) {
+      setError(err?.message || 'Could not load the demo home.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const addRoom = useCallback(async (payload) => {
@@ -54,7 +37,7 @@ export function HomeDataProvider({ children }) {
 
   const deleteRoom = useCallback(async (id) => {
     await localStore.deleteRoom(id);
-    setHome(localStore.loadHome());
+    setHome(localStore.snapshotHome());
   }, []);
 
   const addObject = useCallback(async (payload) => {
@@ -87,7 +70,7 @@ export function HomeDataProvider({ children }) {
 
   const deleteObject = useCallback(async (id) => {
     await localStore.deleteObject(id);
-    setHome(localStore.loadHome());
+    setHome(localStore.snapshotHome());
   }, []);
 
   const addEvent = useCallback(async (payload) => {
@@ -109,7 +92,7 @@ export function HomeDataProvider({ children }) {
   }, []);
 
   const updateProfile = useCallback(async (patch) => {
-    const profile = homeRef.current.profile;
+    const profile = localStore.snapshotHome().profile;
     if (!profile?.id) throw new Error('The demo home profile is unavailable.');
     await localStore.entities.HomeProfile.update(profile.id, patch);
     setHome((current) => ({ ...current, profile: { ...current.profile, ...patch } }));
@@ -117,7 +100,7 @@ export function HomeDataProvider({ children }) {
 
   const logWindowState = useCallback(async (id, open, note) => {
     await localStore.logWindowState(id, open, note);
-    setHome(localStore.loadHome());
+    setHome(localStore.snapshotHome());
   }, []);
 
   // Actions resolve false after surfacing failure. Callers only close, clear,
@@ -141,7 +124,6 @@ export function HomeDataProvider({ children }) {
   const value = useMemo(
     () => ({
       ...home,
-      now,
       loading,
       error,
       saveError,
@@ -150,7 +132,6 @@ export function HomeDataProvider({ children }) {
     }),
     [
       home,
-      now,
       loading,
       error,
       saveError,

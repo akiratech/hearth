@@ -1,4 +1,4 @@
-import { isSensor, readingState } from '@/lib/planHelpers';
+import { isSensor, readingState, readingTimestamp } from './planHelpers.js';
 
 export function medianOf(values) {
   if (!values.length) return null;
@@ -13,19 +13,33 @@ export function medianOf(values) {
  */
 export function sensorAudit({ rooms, objects, readingsByObject, now }) {
   const sensors = objects.filter((object) => isSensor(object.kind) && object.room_id);
-  return sensors.map((device) => {
-    const room = rooms.find((r) => r.id === device.room_id) || null;
+  const roomById = new Map(rooms.map((room) => [room.id, room]));
+  const groups = new Map();
+  const rows = sensors.map((device) => {
+    const room = roomById.get(device.room_id) || null;
     const state = readingState(device, readingsByObject[device.id], now);
-    const peers = sensors.filter((peer) => {
-      if (peer.id === device.id || peer.kind !== device.kind) return false;
-      const peerRoom = rooms.find((r) => r.id === peer.room_id);
-      return peerRoom && room && peerRoom.floor_id === room.floor_id;
-    });
-    const peerValues = peers
-      .map((peer) => readingState(peer, readingsByObject[peer.id], now))
-      .filter((s) => s.state === 'measured' && s.value != null)
-      .map((s) => s.value);
-    const floorMedian = medianOf(peerValues);
+    let group;
+    if (room) {
+      if (!groups.has(room.floor_id)) groups.set(room.floor_id, new Map());
+      const byKind = groups.get(room.floor_id);
+      if (!byKind.has(device.kind)) byKind.set(device.kind, []);
+      group = byKind.get(device.kind);
+    }
+    const row = { device, room, state, group, index: -1 };
+    if (group && state.state === 'measured' && state.value != null) group.push(row);
+    return row;
+  });
+  for (const byKind of groups.values()) {
+    for (const group of byKind.values()) {
+      group.sort((a, b) => a.state.value - b.state.value);
+      group.forEach((row, index) => { row.index = index; });
+    }
+  }
+  return rows.map(({ device, room, state, group, index }) => {
+    const count = (group?.length ?? 0) - (index >= 0 ? 1 : 0);
+    const peer = (i) => group[i + (index >= 0 && i >= index ? 1 : 0)].state.value;
+    const mid = Math.floor(count / 2);
+    const floorMedian = !count ? null : count % 2 ? peer(mid) : (peer(mid - 1) + peer(mid)) / 2;
     const diff =
       state.value != null && floorMedian != null
         ? Math.round((state.value - floorMedian) * 10) / 10
@@ -50,8 +64,12 @@ export function floorSpread({ floorId, rooms, objects, readingsByObject, now }) 
   const floorRooms = rooms.filter((room) => room.floor_id === floorId);
   const measured = [];
 
+  const sensorByRoom = new Map();
+  for (const object of objects) {
+    if (object.kind === 'temp_sensor' && !sensorByRoom.has(object.room_id)) sensorByRoom.set(object.room_id, object);
+  }
   floorRooms.forEach((room) => {
-    const sensor = objects.find((o) => o.room_id === room.id && o.kind === 'temp_sensor');
+    const sensor = sensorByRoom.get(room.id);
     if (!sensor) return;
     const state = readingState(sensor, readingsByObject[sensor.id], now);
     if (state.state === 'measured' && state.value != null) {
@@ -76,7 +94,7 @@ function collect(readingsByObject, devices, metric, from, to) {
   devices.forEach((device) => {
     (readingsByObject[device.id] || []).forEach((reading) => {
       if (reading.metric !== metric) return;
-      const at = new Date(reading.recorded_at).getTime();
+      const at = readingTimestamp(reading);
       if (at >= from && at < to) values.push(reading.value);
     });
   });
@@ -103,7 +121,7 @@ function compareMetric(readingsByObject, devices, metric, at) {
   };
 }
 
-export function compareEvent(event, { rooms, objects, readingsByObject, now }) {
+export function compareEvent(event, { rooms, objects, readingsByObject }) {
   const at = new Date(event.occurred_at).getTime();
   const room = event.room_id ? rooms.find((r) => r.id === event.room_id) : null;
   const allSensors = objects.filter((o) => isSensor(o.kind));
@@ -122,6 +140,5 @@ export function compareEvent(event, { rooms, objects, readingsByObject, now }) {
     note,
     temperature: compareMetric(readingsByObject, sensors, 'temperature', at),
     humidity: compareMetric(readingsByObject, sensors, 'humidity', at),
-    minutesSince: Math.round((now - at) / 60000),
   };
 }

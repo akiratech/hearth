@@ -26,7 +26,7 @@ function ShellContent() {
   return (
       <div className="min-h-screen">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <header className="shell-header sticky top-0 z-30 border-b backdrop-blur-2xl">
+        <header className="shell-header sticky top-0 z-30 border-b backdrop-blur-md">
           <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
             <NavLink to="/" className="flex items-center gap-2.5 rounded-xl focus-ring">
               <span className="grid h-9 w-9 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_16px_-6px_rgba(10,132,255,0.9)] ring-1 ring-white/50">

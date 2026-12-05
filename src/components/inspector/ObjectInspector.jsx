@@ -1,3 +1,4 @@
+import { useHomeClock } from '@/lib/useHomeClock';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import StateChip from '@/components/StateChip';
@@ -24,6 +25,7 @@ export default function ObjectInspector({
   }, [object.id, object.label]);
 
   const sensor = isSensor(object.kind);
+  const clock = useHomeClock();
   const state = sensor ? readingState(object, readingsByObject[object.id], now) : null;
   const unit = object.kind === 'temp_sensor' ? '°F' : '%';
 
@@ -71,7 +73,7 @@ export default function ObjectInspector({
           </div>
           <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
             {state.at
-              ? `Last reading at ${clockLabel(state.at)} · ${ageLabel(state.at, now)}`
+              ? `Last reading at ${clockLabel(state.at)} · ${ageLabel(state.at, clock)}`
               : 'This sensor has not reported any readings.'}
           </p>
           {state.state === 'stale' && (

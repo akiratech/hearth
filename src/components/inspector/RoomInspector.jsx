@@ -1,10 +1,12 @@
+import { useHomeClock } from '@/lib/useHomeClock';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import StateChip from '@/components/StateChip';
 import PrivatePhoto from '@/components/PrivatePhoto';
 import { KIND_LABEL, ageLabel, roomStatusLabel } from '@/lib/planHelpers';
 
-function MetricRow({ label, metric, unit, now }) {
+function MetricRow({ label, metric, unit }) {
+  const now = useHomeClock();
   const stateText = {
     measured: metric.count>1 ? `Mean of ${metric.count} sensors` : 'Sensor reading',
     estimated: 'Estimated',
@@ -41,7 +43,7 @@ function MetricRow({ label, metric, unit, now }) {
   );
 }
 
-export default function RoomInspector({ room, climate, floorObjects, now, editing, onSelect, onDelete, actions }) {
+export default function RoomInspector({ room, climate, floorObjects, editing, onSelect, onDelete, actions }) {
   const [name, setName] = useState(room.name);
   const [confirming, setConfirming] = useState(false);
 
@@ -76,8 +78,8 @@ export default function RoomInspector({ room, climate, floorObjects, now, editin
       </div>
 
       <div className="mt-2">
-        <MetricRow label="Temperature" metric={climate.temperature} unit="°F" now={now} />
-        <MetricRow label="Humidity" metric={climate.humidity} unit="%" now={now} />
+        <MetricRow label="Temperature" metric={climate.temperature} unit="°F" />
+        <MetricRow label="Humidity" metric={climate.humidity} unit="%" />
       </div>
 
       {climate.tone === 'estimated' && (

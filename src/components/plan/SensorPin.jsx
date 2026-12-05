@@ -1,17 +1,24 @@
-import { pinAria } from '@/lib/planHelpers';
+import { useHomeClock } from '@/lib/useHomeClock';
+import { memo } from 'react';
+import { pinAria, shortAge } from '@/lib/planHelpers';
 
-export default function SensorPin({ device, pin, selected, onPointerDown, onActivate }) {
+function PinAge({ pin }) {
+  const now = useHomeClock();
+  return pin.state === 'stale' ? `stale ${shortAge(pin.at, now)}` : shortAge(pin.at, now);
+}
+
+function SensorPin({ device, pin, selected, onPointerDown, onActivate }) {
   return (
     <g
       transform={`translate(${device.x} ${device.y})`}
       role="button"
       tabIndex={0}
       aria-label={pinAria(device, pin)}
-      onPointerDown={onPointerDown}
+      onPointerDown={(event) => onPointerDown(event, 'object', device)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onActivate();
+          onActivate({ type: 'object', id: device.id });
         }
       }}
       className="cursor-pointer focus:outline-none"
@@ -48,8 +55,9 @@ export default function SensorPin({ device, pin, selected, onPointerDown, onActi
         className="tnum"
         pointerEvents="none"
       >
-        {pin.caption}
+        {pin.state === 'measured' || pin.state === 'stale' ? <PinAge pin={pin} /> : pin.caption}
       </text>
     </g>
   );
 }
+export default memo(SensorPin);

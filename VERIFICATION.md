@@ -19,3 +19,26 @@ The web resilience checks below are independent of the private native Apple Home
 8. Use Reset fictional demo and cancel once, then confirm. Confirm only browser-local demo edits/photos reset and simulated timestamps refresh.
 
 Use fictional test data. Browser storage is neither encrypted nor synchronized, and may be cleared by browser settings or quota limits.
+
+## Web performance follow-up (December 5)
+
+This candidate is based on draft PR #2. The minute label clock is no longer in
+the home data context. Map and Diagnostics calculations subscribe to reading
+freshness transitions rather than the age-label clock. Timeline comparisons do
+not depend on time passing. Focused tests cover the exact freshness cutoff,
+peer medians excluding the selected sensor, 45-minute comparison windows, and
+interpolation restricted to fresh sensors in the same room and floor.
+
+During a drag the affected room's heat overlay is temporarily hidden rather
+than rebuilding from uncommitted geometry on every move. The committed geometry
+drives the overlay after drop. Room and sensor keyboard activation is retained.
+
+The local store still uses one atomic JSON write and the same schema. Immutable
+snapshots avoid cloning unchanged tables, and unchanged rows (including photos)
+reuse their encoded JSON. The browser still writes the complete payload. A
+separate photo store would need a safe migration and concurrency strategy;
+no migration, key split or data rewrite on load is part of this branch.
+
+Run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build`.
+Physical Safari/iPhone performance and a genuinely simultaneous cross-tab
+write are not established by these checks.

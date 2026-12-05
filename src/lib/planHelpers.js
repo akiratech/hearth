@@ -26,14 +26,33 @@ export function isSensor(kind) {
   return kind === 'temp_sensor' || kind === 'humidity_sensor';
 }
 
+// Rows are immutable in the demo store. Keep parsed timestamps out of saved records.
+const readingTimes = new WeakMap();
+export function readingTimestamp(reading) {
+  if (!readingTimes.has(reading)) readingTimes.set(reading, Date.parse(reading.recorded_at));
+  return readingTimes.get(reading);
+}
+
+export function latestFreshnessBoundary(readingsByObject, now) {
+  let boundary = -Infinity;
+  for (const readings of Object.values(readingsByObject)) {
+    if (!readings.length) continue;
+    const recorded = readingTimestamp(readings[0]);
+    if (recorded <= now) boundary = Math.max(boundary, recorded);
+    const stale = recorded + FRESH_LIMIT_MS + 1;
+    if (stale <= now) boundary = Math.max(boundary, stale);
+  }
+  return boundary;
+}
+
 export function indexReadings(readings) {
-  const map = {};
+  const map = Object.create(null);
   for (const r of readings) {
     if (!map[r.object_id]) map[r.object_id] = [];
     map[r.object_id].push(r);
   }
   for (const id of Object.keys(map)) {
-    map[id].sort((a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime());
+    map[id].sort((a, b) => readingTimestamp(b) - readingTimestamp(a));
   }
   return map;
 }
@@ -87,11 +106,12 @@ export function readingState(device, readingsForDevice, now) {
   if (!latest) {
     return { state: device.status === 'offline' ? 'offline' : 'empty', value: null, at: null };
   }
-  if (!Number.isFinite(latest.value) || !Number.isFinite(new Date(latest.recorded_at).getTime()) || new Date(latest.recorded_at).getTime()>now) return {state:'empty',value:null,at:null};
+  const recorded = readingTimestamp(latest);
+  if (!Number.isFinite(latest.value) || !Number.isFinite(recorded) || recorded > now) return {state:'empty',value:null,at:null};
   if (device.status === 'offline') {
     return { state: 'offline', value: latest.value, at: latest.recorded_at };
   }
-  const age = now - new Date(latest.recorded_at).getTime();
+  const age = now - recorded;
   if (age > FRESH_LIMIT_MS) {
     return { state: 'stale', value: latest.value, at: latest.recorded_at };
   }
@@ -254,7 +274,7 @@ export function roomStatusLabel(climate) {
   }
 }
 
-export function roomValueText(climate, now) {
+export function roomValueText(climate) {
   const t = climate.temperature;
   const h = climate.humidity;
   const parts = [];
@@ -293,7 +313,7 @@ export function climateAria(room, climate) {
   return bits.join(', ');
 }
 
-export function sensorPin(device, readingsByObject, now) {
+export function sensorPin(device, readingsByObject, now, { includeAge = true } = {}) {
   const st = readingState(device, readingsByObject[device.id], now);
   const isTemp = device.kind === 'temp_sensor';
   const unit = isTemp ? '°' : '%';
@@ -312,9 +332,9 @@ export function sensorPin(device, readingsByObject, now) {
     kind: device.kind,
   };
   if (st.state === 'measured') {
-    pin.caption = shortAge(st.at, now);
+    pin.caption = includeAge ? shortAge(st.at, now) : '';
   } else if (st.state === 'stale') {
-    pin.caption = `stale ${shortAge(st.at, now)}`;
+    pin.caption = includeAge ? `stale ${shortAge(st.at, now)}` : 'stale';
     pin.ring = '#B79B62';
     pin.fill = '#F8F3E7';
     pin.textColor = '#7A6A4F';
@@ -339,5 +359,5 @@ export function sensorPin(device, readingsByObject, now) {
 export function pinAria(device, pin) {
   const unitWord = pin.kind === 'temp_sensor' ? 'degrees Fahrenheit' : 'percent';
   if (pin.value == null) return `${device.label}, no readings available`;
-  return `${device.label}, ${Math.round(pin.value)} ${unitWord}, ${pin.caption}`;
+  return `${device.label}, ${Math.round(pin.value)} ${unitWord}, ${pin.caption || stateWords(pin.state)}`;
 }

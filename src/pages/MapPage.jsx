@@ -7,6 +7,7 @@ import OutdoorCard from '@/components/OutdoorCard';
 import RoomList from '@/components/RoomList';
 import Inspector from '@/components/Inspector';
 import ComfortGuidance from '@/components/ComfortGuidance';
+import { useReadingClock } from '@/lib/useHomeClock';
 import { useHomeData } from '@/lib/HomeDataContext';
 import {
   KIND_LABEL, VIEW_H, VIEW_W,
@@ -17,7 +18,7 @@ import {
 } from '@/lib/planHelpers';
 
 export default function MapPage() {
-  const { floors, rooms, objects, readings, profile, now, loading, actions } = useHomeData();
+  const { floors, rooms, objects, readings, profile, loading, actions } = useHomeData();
   const [floorId, setFloorId] = useState(null);
   const [mode, setMode] = useState('view');
   const [tool, setTool] = useState('select');
@@ -30,6 +31,7 @@ export default function MapPage() {
   const activeFloor = floors.find((f) => f.id === floorId) || floors[0] || null;
 
   const readingsByObject = useMemo(() => indexReadings(readings), [readings]);
+  const now = useReadingClock(readingsByObject);
 
   const floorRooms = useMemo(
     () => (activeFloor ? rooms.filter((r) => r.floor_id === activeFloor.id) : []),
@@ -51,7 +53,7 @@ export default function MapPage() {
   const pins = useMemo(() => {
     const map = {};
     floorObjects.forEach((object) => {
-      if (isSensor(object.kind)) map[object.id] = sensorPin(object, readingsByObject, now);
+      if (isSensor(object.kind)) map[object.id] = sensorPin(object, readingsByObject, now, { includeAge: false });
     });
     return map;
   }, [floorObjects, readingsByObject, now]);
@@ -230,7 +232,7 @@ export default function MapPage() {
         </section>
 
         <aside className="min-w-0 space-y-5">
-          <OutdoorCard profile={profile} now={now} />
+          <OutdoorCard profile={profile} />
 
           {selection && (
             <Inspector
@@ -256,7 +258,6 @@ export default function MapPage() {
             climates={climates}
             selection={selection}
             onSelect={setSelection}
-            now={now}
           />
 
           <ComfortGuidance rooms={floorRooms} climates={climates} />

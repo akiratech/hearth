@@ -62,3 +62,41 @@ test('window toggle and timeline commit together; retry after failed save works'
   assert.equal(after.objects.find(({ id }) => id === window.id).window_open, open);
   assert.equal(after.events.length, before.events.length + 1);
 });
+
+test('unchanged snapshot tables retain identity after a delete and cannot be mutated', async () => {
+  storage();
+  const store = await tab();
+  const room = await store.entities.Room.create({ name: 'Remove this', photo_uri:'data:image/jpeg;base64,AAAA' });
+  const before = store.snapshotHome();
+  assert.throws(() => { before.rooms[0].name = 'Not a persisted edit'; }, TypeError);
+  await store.deleteRoom(room.id);
+  const after = store.snapshotHome();
+  assert.equal(before.floors, after.floors);
+  assert.equal(before.events, after.events);
+  assert.notEqual(before.rooms, after.rooms);
+  assert.ok(!after.rooms.some(r => r.id === room.id));
+  assert.ok(before.rooms.some(r => r.id === room.id));
+  assert.deepEqual((await tab()).loadHome(), after);
+});
+
+test('unchanged photo-bearing rows are not reserialized and survive a fresh tab', async () => {
+  const values = storage();
+  const store = await tab();
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(200_000);
+  const pictured = await store.entities.Room.create({ name: 'Photo room', photo_uri: photo });
+  const other = await store.entities.Room.create({ name: 'Other room' });
+  const stringify = JSON.stringify;
+  let serializedPhoto = false;
+  JSON.stringify = (value, ...args) => {
+    if (value?.photo_uri === photo || value === photo) serializedPhoto = true;
+    return stringify(value, ...args);
+  };
+  try {
+    await store.entities.Room.update(other.id, { name: 'Renamed' });
+  } finally {
+    JSON.stringify = stringify;
+  }
+  assert.equal(serializedPhoto, false);
+  assert.equal(JSON.parse(values.get(key)).rooms.find(r=>r.id===pictured.id).photo_uri, photo);
+  assert.equal((await tab()).loadHome().rooms.find(r=>r.id===pictured.id).photo_uri, photo);
+});

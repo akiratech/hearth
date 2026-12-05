@@ -22,8 +22,8 @@ export function heatColor(value, alpha = 0.8) {
   const f = pos - index;
   const from = STOPS[index].rgb;
   const to = STOPS[index + 1].rgb;
-  const rgb = from.map((channel, i) => Math.round(channel + (to[i] - channel) * f));
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+  const channel = (i) => Math.round(from[i] + (to[i] - from[i]) * f);
+  return `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${alpha})`;
 }
 
 export const HEAT_GRADIENT_CSS = `linear-gradient(90deg, ${STOPS.map(
@@ -34,8 +34,14 @@ export const HEAT_GRADIENT_CSS = `linear-gradient(90deg, ${STOPS.map(
 export function buildHeatCells({rooms, objects, readingsByObject, now, step=22}) {
   if (!Number.isFinite(step) || step<4) return [];
   const cells=[];
+  const sensorsByRoom = new Map();
+  for (const object of objects) {
+    if (object.kind !== 'temp_sensor' || !Number.isFinite(object.x) || !Number.isFinite(object.y)) continue;
+    if (!sensorsByRoom.has(object.room_id)) sensorsByRoom.set(object.room_id, []);
+    sensorsByRoom.get(object.room_id).push(object);
+  }
   for(const room of rooms) {
-    const sensors=objects.filter(o=>o.kind==='temp_sensor' && o.room_id===room.id && o.floor_id===room.floor_id && Number.isFinite(o.x) && Number.isFinite(o.y) && o.x>=room.x && o.x<=room.x+room.w && o.y>=room.y && o.y<=room.y+room.h)
+    const sensors=(sensorsByRoom.get(room.id) || []).filter(o=>o.floor_id===room.floor_id && o.x>=room.x && o.x<=room.x+room.w && o.y>=room.y && o.y<=room.y+room.h)
       .map(o=>({...o,reading:readingState(o,readingsByObject[o.id],now)}))
       .filter(o=>o.reading.state==='measured' && Number.isFinite(o.reading.value));
     if(sensors.length<2) continue;

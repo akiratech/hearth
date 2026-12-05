@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { VIEW_H, VIEW_W, isSensor } from '@/lib/planHelpers';
 import RoomShape from '@/components/plan/RoomShape';
 import RoomLabel from '@/components/plan/RoomLabel';
@@ -25,13 +25,13 @@ export default function FloorPlan({
   const [draft, setDraft] = useState(null);
   const [drag, setDrag] = useState(null);
 
-  const toPoint = (event) => {
+  const toPoint = useCallback((event) => {
     const rect = svgRef.current.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) / rect.width) * VIEW_W,
       y: ((event.clientY - rect.top) / rect.height) * VIEW_H,
     };
-  };
+  }, []);
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -103,7 +103,7 @@ export default function FloorPlan({
     setDrag(null);
   };
 
-  const startDrag = (event, type, item) => {
+  const startDrag = useCallback((event, type, item) => {
     if (mode === 'edit' && tool !== 'select') return; // let the plan place the new element
     event.stopPropagation();
     onSelect({ type, id: item.id });
@@ -134,14 +134,19 @@ export default function FloorPlan({
         moved: false,
       });
     }
-  };
+  }, [mode, tool, onSelect, toPoint]);
 
-  const visibleRooms = rooms.map((room) =>
-    drag && drag.type === 'room' && drag.id === room.id ? { ...room, x: drag.x, y: drag.y } : room
-  );
-  const visibleObjects = objects.map((object) =>
-    drag && drag.type === 'object' && drag.id === object.id ? { ...object, x: drag.x, y: drag.y } : object
-  );
+  const roomDrag = drag?.type === 'room' ? drag : null;
+  const objectDrag = drag?.type === 'object' ? drag : null;
+  const visibleRooms = useMemo(() => roomDrag?.moved ? rooms.map((room) =>
+    roomDrag.id === room.id ? { ...room, x: roomDrag.x, y: roomDrag.y } : room
+  ) : rooms, [rooms, roomDrag]);
+  const visibleObjects = useMemo(() => objectDrag?.moved ? objects.map((object) =>
+    objectDrag.id === object.id ? { ...object, x: objectDrag.x, y: objectDrag.y } : object
+  ) : objects, [objects, objectDrag]);
+  const draggedObject = objectDrag?.moved ? objects.find((object) => object.id === objectDrag.id) : null;
+  const hiddenHeatRoom = roomDrag?.moved ? roomDrag.id :
+    draggedObject?.kind === 'temp_sensor' ? draggedObject.room_id : null;
 
   const draftRect = draft
     ? {
@@ -152,7 +157,7 @@ export default function FloorPlan({
       }
     : null;
 
-  const isSelected = (type, id) => selection && selection.type === type && selection.id === id;
+  const isSelected = (type, id) => selection?.type === type && selection.id === id;
 
   return (
     <svg
@@ -200,20 +205,21 @@ export default function FloorPlan({
           room={room}
           climate={climates[room.id]}
           selected={isSelected('room', room.id)}
-          onPointerDown={(event) => startDrag(event, 'room', room)}
-          onActivate={() => onSelect({ type: 'room', id: room.id })}
+          onPointerDown={startDrag}
+          onActivate={onSelect}
         />
       ))}
 
       <HeatLayer
-        rooms={visibleRooms}
-        objects={visibleObjects}
+        rooms={rooms}
+        objects={objects}
+        hiddenRoomId={hiddenHeatRoom}
         readingsByObject={readingsByObject}
         now={now}
       />
 
       {visibleRooms.map((room) => (
-        <RoomLabel key={`label-${room.id}`} room={room} climate={climates[room.id]} now={now} />
+        <RoomLabel key={`label-${room.id}`} room={room} climate={climates[room.id]} />
       ))}
 
       {visibleObjects
@@ -223,8 +229,8 @@ export default function FloorPlan({
             key={object.id}
             object={object}
             selected={isSelected('object', object.id)}
-            onPointerDown={(event) => startDrag(event, 'object', object)}
-            onActivate={() => onSelect({ type: 'object', id: object.id })}
+            onPointerDown={startDrag}
+            onActivate={onSelect}
           />
         ))}
 
@@ -236,8 +242,8 @@ export default function FloorPlan({
             device={object}
             pin={pins[object.id]}
             selected={isSelected('object', object.id)}
-            onPointerDown={(event) => startDrag(event, 'object', object)}
-            onActivate={() => onSelect({ type: 'object', id: object.id })}
+            onPointerDown={startDrag}
+            onActivate={onSelect}
           />
         ))}
 

@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
+import { useReadingClock } from '@/lib/useHomeClock';
 import { useHomeData } from '@/lib/HomeDataContext';
 import { indexReadings, isSensor } from '@/lib/planHelpers';
 import { floorSpread, sensorAudit } from '@/lib/insights';
 import DeviceChart from '@/components/diagnostics/DeviceChart';
 import StateChip from '@/components/StateChip';
+
+const EMPTY_READINGS = [];
 
 function Stat({ label, value, hint }) {
   return (
@@ -16,8 +19,9 @@ function Stat({ label, value, hint }) {
 }
 
 export default function DiagnosticsPage() {
-  const { floors, rooms, objects, readings, now, loading } = useHomeData();
+  const { floors, rooms, objects, readings, loading } = useHomeData();
   const readingsByObject = useMemo(() => indexReadings(readings), [readings]);
+  const now = useReadingClock(readingsByObject);
   const [selectedId, setSelectedId] = useState(null);
   const [floorId, setFloorId] = useState(null);
 
@@ -52,7 +56,7 @@ export default function DiagnosticsPage() {
 
   const selected = audit.find((row) => row.device.id === selectedId) || audit[0] || null;
 
-  const selectedReadings = selected ? readingsByObject[selected.device.id] || [] : [];
+  const selectedReadings = selected ? readingsByObject[selected.device.id] || EMPTY_READINGS : EMPTY_READINGS;
 
   if (loading) {
     return (

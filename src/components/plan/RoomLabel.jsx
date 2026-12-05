@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { roomValueText } from '@/lib/planHelpers';
 
-export default function RoomLabel({ room, climate, now }) {
+function RoomLabel({ room, climate }) {
   if (!climate) return null;
   const labelY = room.h > 120 ? room.y + 30 : room.y + room.h / 2;
 
@@ -32,9 +33,10 @@ export default function RoomLabel({ room, climate, now }) {
           paintOrder="stroke"
           className="tnum"
         >
-          {roomValueText(climate, now)}
+          {roomValueText(climate)}
         </text>
       )}
     </g>
   );
 }
+export default memo(RoomLabel);
