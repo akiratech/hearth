@@ -115,6 +115,8 @@ export function compareEvent(event, { rooms, objects, readingsByObject, now }) {
     sensors = allSensors;
     target = 'Whole home';
     note = `No sensor in ${room.name}, so this compares the whole home instead.`;
+  } else if (event.room_id && !room) {
+    note = 'This room was removed, so this compares the whole home instead.';
   }
 
   return {
