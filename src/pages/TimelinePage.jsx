@@ -66,7 +66,7 @@ export default function TimelinePage() {
                   key={event.id}
                   event={event}
                   comparison={comparisons[event.id]}
-                  roomLabel={event.room_id ? roomNames[event.room_id] : null}
+                  roomLabel={event.room_id ? roomNames[event.room_id] || 'removed room' : null}
                 />
               ))}
             </ol>
